@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,12 +20,15 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK and build tools
+      # GitHub's Ubuntu runner image already includes the Android SDK.
+      # Avoid setup-android's legacy "tools" package, which no longer exists.
+      - name: Accept Android SDK licenses and install build packages
         run: |
-          sdkmanager "ndk;27.2.12479018" "build-tools;35.0.0"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "ndk;27.2.12479018" \
+            "build-tools;35.0.0"
 
       - name: Configure Android NDK
         run: |
@@ -49,14 +55,12 @@ jobs:
               exit 1
             fi
           done
-
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/my-files-release.jks"
           APK_PATH="$(find target -type f -name '*.apk' | head -n 1)"
           if [ -z "$APK_PATH" ]; then
             echo "No APK found under target/"
             exit 1
           fi
-
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" sign \
             --ks "$RUNNER_TEMP/my-files-release.jks" \
             --ks-key-alias "$KEY_ALIAS" \
@@ -64,7 +68,6 @@ jobs:
             --key-pass env:KEY_PASSWORD \
             --out "$RUNNER_TEMP/My-Files-signed.apk" \
             "$APK_PATH"
-
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/My-Files-signed.apk"
 
       - name: Upload signed APK
