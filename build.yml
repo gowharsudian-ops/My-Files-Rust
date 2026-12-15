@@ -1,0 +1,65 @@
+name: Build signed Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Accept Android SDK licenses and install build packages
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-30" \
+            "ndk;27.2.12479018" \
+            "build-tools;35.0.0"
+
+      - name: Configure Android NDK
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+
+      - name: Build APK
+        run: cargo apk build --release --target aarch64-linux-android
+
+      - name: Auto-Generate Key and Sign APK
+        run: |
+          set -euo pipefail
+          keytool -genkey -v -keystore "$RUNNER_TEMP/auto-release.jks" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias myfileskey -storepass myfiles123 -keypass myfiles123 \
+            -dname "CN=MyFiles, OU=Dev, O=Custom, L=Mumbai, S=MH, C=IN"
+
+          APK_PATH="$(find target -type f -name '*.apk' | head -n 1)"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/auto-release.jks" \
+            --ks-key-alias myfileskey \
+            --ks-pass pass:myfiles123 \
+            --key-pass pass:myfiles123 \
+            --out "$RUNNER_TEMP/My-Files-signed.apk" \
+            "$APK_PATH"
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-files-signed-apk
+          path: ${{ runner.temp }}/My-Files-signed.apk
+          if-no-files-found: error
