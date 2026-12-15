@@ -122,7 +122,7 @@ async fn main(){
       "Rename"=>{input=selected.as_ref().map(|p|fname(p)).unwrap_or_default();dialog=Dialog::Rename;}
       "Delete"=>dialog=Dialog::Delete,
       "Copy"|"Cut"=>{if let Some(p)=selected.clone(){clipboard=Some((p,a=="Cut"));status=format!("{} ready",a);}},
-      "Paste"=>{if let Some((src,cut))=clipboard.clone(){let dest=current.join(fname(&src));let result=if cut{fs::rename(&src,&dest)}else{copy_item(&src,&dest).map(|_|0)};status=match result{Ok(_)=>{clipboard=None;format!("Pasted {}",fname(&dest))},Err(e)=>format!("Paste failed: {}",e)};}},
+      "Paste"=>{if let Some((src,cut))=clipboard.clone(){let dest=current.join(fname(&src));let result=if cut{fs::rename(&src,&dest)}else{copy_item(&src,&dest).map(|_|())};status=match result{Ok(_)=>{clipboard=None;format!("Pasted {}",fname(&dest))},Err(e)=>format!("Paste failed: {}",e)};}},
       "New folder"=>{input.clear();dialog=Dialog::NewFolder;},
       _=>{}
      }
@@ -140,7 +140,7 @@ async fn main(){
     if let Ok(md)=fs::metadata(p){let detail=if isdir{"Folder".to_string()}else{format!("{} bytes",md.len())};draw_text(&detail,mx0+82.0*s,ry+48.0*s,12.0*s,MUTED);}
     draw_line(mx0+82.0*s,ry+rowh,sw-20.0*s,ry+rowh,0.6*s,Color::from_rgba(52,52,55,255));
     if is_mouse_button_pressed(MouseButton::Left)&&mx>mx0&&my>=ry&&my<ry+rowh{
-     if selected.as_ref()==Some(p)&&get_time()-last_tap<0.45&&last_path==*p&&isdir{current=p.clone();page=Page::Internal;selected=None;scroll=0.0;}
+     if selected.as_ref()==Some(p)&&get_time()-last_tap<0.45&&last_path.as_path()==p.as_path()&&isdir{current=p.clone();page=Page::Internal;selected=None;scroll=0.0;}
      else{selected=Some(p.clone());last_tap=get_time();last_path=p.clone();}
     }
    }
