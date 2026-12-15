@@ -1,15 +1,25 @@
 # My Files Rust
 
-An early Rust-based Android file manager with a clean, One UI-inspired red header and a simple storage browser.
+An Android file manager prototype inspired by the Samsung My Files tablet layout.
 
-## Build
+## Current local features
 
-Push to `main` or run the **Build Android APK** workflow manually from the Actions tab. Download the APK from the workflow run's artifacts.
+- Browse internal shared storage and navigate into folders.
+- Filter Images, Videos, Audio, Documents, Downloads, and APK installation files by file extension.
+- Search the current listing by filename.
+- Select an item and rename or delete it.
+- Copy or cut an item, then paste it into the current folder.
+- Create new folders.
+- Show file sizes and basic folder/file rows.
 
-## Storage access
+## Android storage access
 
-The app declares `MANAGE_EXTERNAL_STORAGE`. Android may still require the user to grant **All files access** in Settings. The first version does not yet open that Settings screen automatically.
+The app declares `MANAGE_EXTERNAL_STORAGE`, but Android still requires the user to grant **All files access** in system Settings. The app does not yet launch that permission screen automatically. If access is not granted, storage listings may appear empty or unavailable.
 
-## Current status
+## Not implemented yet
 
-This is an initial prototype. It currently lists folders and files and lets you navigate into folders. File opening, copy/move/delete, search, thumbnails, and a polished launcher icon are not implemented yet.
+This is not a complete Samsung My Files replacement. Multi-select, opening files with Android apps, sharing, sorting controls, view modes, archive/compress and extract, recycle bin, storage analysis, SD-card browsing, cloud sign-in/sync (OneDrive and Google Drive), thumbnails, and Android-native permission flows still need implementation. Cloud entries are visual placeholders.
+
+## Build and signing
+
+Push to `main` or manually run the GitHub Actions workflow. A signed APK requires the four `ANDROID_*` repository Actions secrets described in the workflow setup. Keep the same release keystore backed up securely for future app updates.
