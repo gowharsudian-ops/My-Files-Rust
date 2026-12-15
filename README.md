@@ -10,7 +10,10 @@ An Android file manager prototype inspired by the Samsung My Files tablet layout
 - Select an item and rename or delete it.
 - Copy or cut an item, then paste it into the current folder.
 - Create new folders.
-- Show file sizes and basic folder/file rows.
+- Show human-readable file sizes and basic folder/file rows.
+- Category pages (Images, Videos, Audio, Documents, Installation files) scan the whole device recursively, newest first, in the background. Downloads lists the Download folder; Recent shows the 100 newest files.
+- Drag to scroll with a finger; a short tap selects, double-tap opens a folder.
+- Paste never overwrites (a name like `photo (1).jpg` is used instead) and refuses to paste a folder into itself.
 
 ## Android storage access
 
