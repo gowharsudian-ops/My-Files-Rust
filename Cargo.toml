@@ -1,0 +1,17 @@
+[package]
+name = "my-files-rust"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+macroquad = "0.4"
+
+[package.metadata.android]
+label = "My Files"
+package = "com.sudian.myfilesrust"
+min_sdk_version = 23
+target_sdk_version = 29
+permissions = ["android.permission.MANAGE_EXTERNAL_STORAGE"]
