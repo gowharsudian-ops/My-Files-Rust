@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build signed Android APK
 
 on:
   push:
@@ -20,8 +20,9 @@ jobs:
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android NDK
-        run: sdkmanager "ndk;27.2.12479018"
+      - name: Install Android NDK and build tools
+        run: |
+          sdkmanager "ndk;27.2.12479018" "build-tools;35.0.0"
 
       - name: Configure Android NDK
         run: |
@@ -34,9 +35,41 @@ jobs:
       - name: Build APK
         run: cargo apk build --release --target aarch64-linux-android
 
-      - name: Upload APK
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/my-files-release.jks"
+          APK_PATH="$(find target -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ]; then
+            echo "No APK found under target/"
+            exit 1
+          fi
+
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/my-files-release.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out "$RUNNER_TEMP/My-Files-signed.apk" \
+            "$APK_PATH"
+
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose "$RUNNER_TEMP/My-Files-signed.apk"
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: my-files-rust-apk
-          path: target/release/apk/*.apk
+          name: my-files-signed-apk
+          path: ${{ runner.temp }}/My-Files-signed.apk
           if-no-files-found: error
